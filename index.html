@@ -314,6 +314,33 @@ button.chip:hover{border-color:var(--accent)}
 .toast button{color:var(--hi);font-weight:700;padding:4px 8px}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70}
 .kbd-hint{font-size:12px;color:var(--muted)}
+/* ideas */
+.tabs .bulb{width:15px;height:15px;margin-right:-2px}
+.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+@media (max-width:480px){.tabs button{padding:7px 10px;font-size:13.5px}.tabs .bulb{display:none}}
+.cat-idea{background:var(--hi);color:var(--hi-ink)}
+.cat-none{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.shcol{display:flex;flex-direction:column;gap:12px}
+.ifilter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.ifilter button{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:600;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.ifilter button .mono{font-size:11.5px}
+.ifilter button:hover{border-color:var(--accent)}
+.ifilter button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;align-items:start}
+.idea{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px;min-width:0;transition:transform .2s,box-shadow .2s}
+.idea:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.idea.a-work{background:linear-gradient(var(--work-soft),var(--surface) 70%)}
+.idea.a-personal{background:linear-gradient(var(--personal-soft),var(--surface) 70%)}
+.idea.starred::after{content:"";position:absolute;top:0;right:0;width:22px;height:22px;border-radius:0 16px 0 10px;background:var(--hi)}
+.idea.new{animation:pop .45s cubic-bezier(.2,.9,.3,1.3)}
+.i-title{text-align:left;font-family:var(--f-display);font-weight:700;font-size:17px;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
+.i-title:hover{color:var(--accent)}
+.i-notes{margin:0;color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+.i-meta{display:flex;align-items:center;gap:8px}
+.i-meta .star{margin-left:auto;width:28px;height:28px}
+.promote{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--accent);padding:4px 0}
+.promote svg{width:15px;height:15px;transition:transform .2s}
+.promote:hover svg{transform:translateX(3px)}
 .signin{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:32px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;box-shadow:var(--shadow)}
 .signin h3{font-family:var(--f-display);font-size:26px;margin:0;letter-spacing:-.02em}
 .signin p{margin:0;color:var(--muted);max-width:46ch}
@@ -335,6 +362,7 @@ button.chip:hover{border-color:var(--accent)}
     <nav class="tabs" role="tablist" aria-label="Which list">
       <button role="tab" data-tab="work" id="tab-work">Work <span class="n">0</span></button>
       <button role="tab" data-tab="personal" id="tab-personal">Personal <span class="n">0</span></button>
+      <button role="tab" data-tab="ideas" id="tab-ideas"><svg class="bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Ideas <span class="n">0</span></button>
       <button role="tab" data-tab="all" id="tab-all">All <span class="n">0</span></button>
     </nav>
     <div class="top-actions">
@@ -421,9 +449,12 @@ function monthDay(mi, day) {
   if (d < addDays(T, -1)) d = new Date(T.getFullYear() + 1, mi, day);
   return d;
 }
-function parseQuick(raw) {
+const IDEA_RE = /\s#(i|idea|ideas)(?=\s)/gi;
+const isIdeaInput = raw => S.tab === "ideas" || new RegExp(IDEA_RE.source, "i").test(" " + raw + " ");
+function parseQuick(raw, noDates) {
   const r = { cat: null, pri: false, state: null, due: null, title: "" };
   let s = " " + raw.trim() + " ";
+  s = s.replace(IDEA_RE, () => " ");
   s = s.replace(/\s#(w|work|office|job)(?=\s)/gi, () => { r.cat = "work"; return " "; });
   s = s.replace(/\s#(p|personal|home|me)(?=\s)/gi, () => { r.cat = "personal"; return " "; });
   s = s.replace(/\s@(doing|wip|now)(?=\s)/gi, () => { r.state = "doing"; return " "; });
@@ -447,7 +478,7 @@ function parseQuick(raw) {
     [new RegExp(PRE + "(\\d{1,2})(?:st|nd|rd|th)?\\s+" + MONRE + "\\s*$", "i"), m => monthDay(MIDX[m[2].slice(0, 3).toLowerCase()], +m[1])],
     [new RegExp(PRE + MONRE + "\\s+(\\d{1,2})(?:st|nd|rd|th)?\\s*$", "i"), m => monthDay(MIDX[m[1].slice(0, 3).toLowerCase()], +m[2])],
   ];
-  let changed = true, guard = 0;
+  let changed = !noDates, guard = 0;
   while (changed && guard++ < 6) {
     changed = false;
     for (const [re, fn] of pats) {
@@ -461,7 +492,7 @@ function parseQuick(raw) {
 }
 
 /* ---------- state ---------- */
-const TABS = ["work","personal","all"], VIEWS = ["list","board","cal","done"];
+const TABS = ["work","personal","ideas","all"], VIEWS = ["list","board","cal","done"];
 const STATES = { todo: "To do", doing: "Doing", waiting: "Waiting" };
 const S = {
   tasks: new Map(), tab: LS.get("tab", "work"), view: LS.get("view", "list"),
@@ -470,20 +501,23 @@ const S = {
 };
 if (!TABS.includes(S.tab)) S.tab = "work";
 if (!VIEWS.includes(S.view)) S.view = "list";
+S.ideaF = ["all","work","personal","none"].includes(LS.get("ideaF", "all")) ? LS.get("ideaF", "all") : "all";
 const settings = { every: LS.get("every", 60), brief: LS.get("brief", true), winOn: LS.get("winOn", false) };
 
 const uid = () => "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 function normalize(id, v) {
   return {
     id, title: String(v.title || "Untitled").slice(0, 500),
-    cat: v.cat === "personal" ? "personal" : "work",
+    cat: v.cat === "personal" ? "personal" : v.cat === "idea" ? "idea" : "work",
+    area: v.area === "work" || v.area === "personal" ? v.area : null,
+    fromIdea: !!v.fromIdea,
     state: ["todo","doing","waiting","done"].includes(v.state) ? v.state : "todo",
     due: typeof v.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.due) ? v.due : null,
     pri: !!v.pri, notes: String(v.notes || "").slice(0, 5000),
     created: Number(v.created) || Date.now(), doneAt: Number(v.doneAt) || null
   };
 }
-const body = t => ({ title: t.title, cat: t.cat, state: t.state, due: t.due || null, pri: !!t.pri, notes: t.notes || "", created: t.created, doneAt: t.doneAt || null, updated: Date.now() });
+const body = t => ({ title: t.title, cat: t.cat, area: t.area || null, fromIdea: !!t.fromIdea, state: t.state, due: t.due || null, pri: !!t.pri, notes: t.notes || "", created: t.created, doneAt: t.doneAt || null, updated: Date.now() });
 
 /* ---------- storage: cloud (db) with local fallback ---------- */
 let col = null;
@@ -580,7 +614,9 @@ function subscribe() {
 }
 
 /* ---------- derived ---------- */
-const inTab = t => S.tab === "all" || t.cat === S.tab;
+const inTab = t => S.tab === "all" ? t.cat !== "idea" : S.tab === "ideas" ? t.cat === "idea" : t.cat === S.tab;
+const tasksOnly = () => [...S.tasks.values()].filter(t => t.cat !== "idea");
+const ideasOnly = () => [...S.tasks.values()].filter(t => t.cat === "idea");
 const openOf = list => list.filter(t => t.state !== "done");
 function bucket(t) {
   if (!t.due) return "none";
@@ -642,8 +678,9 @@ function render() {
 function renderTop() {
   const d = new Date();
   $("#todayLbl").textContent = WDL[d.getDay()] + ", " + d.getDate() + " " + MONL[d.getMonth()];
-  const all = [...S.tasks.values()], open = openOf(all);
-  const counts = { work: open.filter(t => t.cat === "work").length, personal: open.filter(t => t.cat === "personal").length, all: open.length };
+  const open = openOf(tasksOnly());
+  const counts = { work: open.filter(t => t.cat === "work").length, personal: open.filter(t => t.cat === "personal").length, ideas: ideasOnly().length, all: open.length };
+  $(".views").hidden = S.tab === "ideas";
   document.querySelectorAll(".tabs button").forEach(b => {
     b.setAttribute("aria-selected", String(b.dataset.tab === S.tab));
     b.querySelector(".n").textContent = S.mode === "loading" || S.mode === "cloud-loading" || S.mode === "signin" ? "–" : counts[b.dataset.tab];
@@ -657,10 +694,22 @@ function renderTop() {
 }
 function renderParse() {
   const v = $("#q").value, el = $("#parse");
+  if (!v.trim() && S.tab === "ideas") {
+    el.innerHTML = `<span>Jot it down before it slips away · <kbd>#w</kbd> work idea · <kbd>#p</kbd> personal idea · <kbd>!</kbd> star it</span>`;
+    return;
+  }
+  if (v.trim() && isIdeaInput(v)) {
+    const p = parseQuick(v, true);
+    let h = `<span class="cat cat-idea">Idea</span>`;
+    if (p.cat) h += `<span class="cat cat-${p.cat}">${p.cat === "work" ? "Work" : "Personal"}</span>`;
+    if (p.pri) h += `<span class="pc">★ Starred</span>`;
+    el.innerHTML = h + `<span class="kbd-hint">Enter to save the idea</span>`;
+    return;
+  }
   if (!v.trim()) {
     el.innerHTML = S.selDay
       ? `<span class="pc d">for ${esc(fmtShort(parseYmd(S.selDay)))} <button type="button" data-act="clearsel" aria-label="Clear date">×</button></span><span>Type and press Enter to add it to this day.</span>`
-      : `<span>Add a deadline with <kbd>tmr</kbd> <kbd>fri</kbd> <kbd>5 dec</kbd> <kbd>in 3d</kbd> · <kbd>!</kbd> priority · <kbd>#p</kbd> personal · <kbd>#w</kbd> work</span>`;
+      : `<span>Add a deadline with <kbd>tmr</kbd> <kbd>fri</kbd> <kbd>5 dec</kbd> <kbd>in 3d</kbd> · <kbd>!</kbd> priority · <kbd>#p</kbd> personal · <kbd>#w</kbd> work · <kbd>#idea</kbd> save as idea</span>`;
     return;
   }
   const p = parseQuick(v);
@@ -682,6 +731,7 @@ function renderPressure() {
     el.innerHTML = `<div class="pcard"><div class="skel" style="height:80px"></div><div class="skel" style="height:14px"></div><div class="skel" style="height:44px"></div></div>`;
     return;
   }
+  if (S.tab === "ideas") return renderIdeasPressure(el);
   const list = [...S.tasks.values()].filter(inTab), st = stats(list);
   const tabName = S.tab === "all" ? "in total" : S.tab === "work" ? "at work" : "in personal life";
   const seg = ["over","today","week","later","none"].map(k => `<span class="c-${k}" style="flex-grow:${st[k]}"></span>`).join("");
@@ -751,6 +801,7 @@ function renderView() {
     return;
   }
   if (S.mode === "loading" || S.mode === "cloud-loading") { el.innerHTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div><p class="kbd-hint">Opening your diary…</p>`; return; }
+  if (S.tab === "ideas") return renderIdeas(el);
   if (S.view === "board") return renderBoard(el);
   if (S.view === "cal") return renderCal(el);
   if (S.view === "done") return renderDone(el);
@@ -830,6 +881,95 @@ function renderDone(el) {
   el.innerHTML = `<div class="done-h"><b>${list.length}</b><span>finished so far · ${thisWeek} in the last 7 days</span></div>` +
     [...groups].map(([label, items]) => `<section class="grp"><h3><span>${esc(label)}</span><span class="c">${items.length}</span></h3><ul class="tasks">${items.map(t => row(t)).join("")}</ul></section>`).join("");
 }
+/* ---------- ideas ---------- */
+const AREA_L = { work: "Work", personal: "Personal" };
+const ideaMatch = t => S.ideaF === "all" || (S.ideaF === "none" ? !t.area : t.area === S.ideaF);
+function ideaCard(t) {
+  const a = ageDays(t);
+  return `<article class="idea a-${t.area || "none"} ${t.pri ? "starred" : ""} ${S.justAdded === t.id ? "new" : ""}" data-id="${esc(t.id)}">
+    <button class="i-title" data-act="open" data-id="${esc(t.id)}">${esc(t.title)}</button>
+    ${t.notes ? `<p class="i-notes">${esc(t.notes.slice(0, 140))}${t.notes.length > 140 ? "…" : ""}</p>` : ""}
+    <div class="i-meta">
+      <button class="cat ${t.area ? "cat-" + t.area : "cat-none"}" data-act="itag" data-id="${esc(t.id)}" title="Tap to change the tag">${t.area ? AREA_L[t.area] : "+ tag"}</button>
+      <span class="age">${a === 0 ? "today" : a + "d ago"}</span>
+      <button class="star ${t.pri ? "on" : ""}" data-act="pri" data-id="${esc(t.id)}" aria-pressed="${t.pri}" aria-label="Star this idea">${IC.star}</button>
+    </div>
+    <button class="promote" data-act="promote" data-id="${esc(t.id)}">Make it a task ${IC.arrow}</button>
+  </article>`;
+}
+function renderIdeas(el) {
+  const all = ideasOnly().sort((a, b) => (b.pri - a.pri) || (b.created - a.created));
+  const n = k => k === "all" ? all.length : all.filter(t => k === "none" ? !t.area : t.area === k).length;
+  const filt = `<div class="ifilter" role="group" aria-label="Filter ideas">${[["all","All ideas"],["work","Work"],["personal","Personal"],["none","Untagged"]].map(([k, l]) =>
+    `<button data-act="ifilter" data-v="${k}" aria-pressed="${S.ideaF === k}">${l} <span class="mono">${n(k)}</span></button>`).join("")}</div>`;
+  if (!all.length) {
+    el.innerHTML = `<div class="empty">
+      <svg class="art" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="26" r="16" fill="var(--hi)"/><rect x="25" y="44" width="14" height="5" rx="2" fill="var(--line)"/><rect x="27" y="51" width="10" height="4" rx="2" fill="var(--line)"/></svg>
+      <h3>No ideas saved yet</h3><p>Ideas live here, apart from your pending work, so they never add to the pressure. Tag them Work or Personal, and turn one into a task when you're ready.</p>
+      <div class="ex">${["Automate weekly report #w","Weekend trip to the hills #p","Learn to make sourdough","Side project: expense tracker !"].map(x => `<button data-act="example" data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div></div>`;
+    return;
+  }
+  const list = all.filter(ideaMatch);
+  el.innerHTML = filt + (list.length ? `<div class="ideas">${list.map(ideaCard).join("")}</div>` : `<p class="nodate">No ideas with this tag yet.</p>`);
+}
+function renderIdeasPressure(el) {
+  const all = ideasOnly(), w = all.filter(t => t.area === "work").length, p = all.filter(t => t.area === "personal").length;
+  const starred = all.filter(t => t.pri).length, wk = Date.now() - 7 * 864e5, fresh = all.filter(t => t.created >= wk).length;
+  const promoted = tasksOnly().filter(t => t.fromIdea).length;
+  const line = !all.length ? "Ideas fade fast. Catch the next one here before it slips away."
+    : starred ? `You starred ${starred}. Turn one into a real task this week.`
+    : fresh ? `${fresh} new ${fresh === 1 ? "idea" : "ideas"} this week. Your brain is in a good mood.`
+    : `${all.length} ideas parked. Pick one and give it ten minutes of thought.`;
+  el.innerHTML = `<div class="pcard">
+    <div class="big"><span class="num" id="bigNum">${shownNum ?? all.length}</span><span class="unit"><b>${all.length === 1 ? "idea" : "ideas"} saved</b>kept apart from your to-dos</span></div>
+    <div class="stack" role="img" aria-label="${w} work, ${p} personal, ${all.length - w - p} untagged">${all.length ? `<span style="flex-grow:${w};background:var(--work)"></span><span style="flex-grow:${p};background:var(--personal)"></span><span style="flex-grow:${all.length - w - p};background:var(--line)"></span>` : '<span class="c-none" style="flex-grow:1"></span>'}</div>
+    <ul class="legend">
+      <li><i style="background:var(--work)"></i>Work<b>${w}</b></li><li><i style="background:var(--personal)"></i>Personal<b>${p}</b></li>
+      <li><i style="background:var(--line)"></i>Untagged<b>${all.length - w - p}</b></li><li><i style="background:var(--hi)"></i>Starred<b>${starred}</b></li>
+      <li><i style="background:var(--accent)"></i>New this week<b>${fresh}</b></li><li><i style="background:var(--ok)"></i>Turned into tasks<b>${promoted}</b></li>
+    </ul>
+    <p class="pep">${esc(line)}</p>
+    <button class="btn primary pick" data-act="spark" ${all.length ? "" : "disabled style=\"opacity:.5\""}>Surprise me with one ${IC.arrow}</button>
+  </div>`;
+  countUp(all.length);
+}
+function cycleTag(id) {
+  const t = S.tasks.get(id); if (!t) return;
+  update(id, { area: !t.area ? "work" : t.area === "work" ? "personal" : null });
+}
+function promote(id, srcEl) {
+  const t = S.tasks.get(id); if (!t) return;
+  const cat = t.area || "work", prev = { cat: "idea", area: t.area, state: t.state };
+  if (srcEl) { const r = srcEl.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 30); }
+  update(id, { cat, state: "todo", doneAt: null, fromIdea: true, created: Date.now() });
+  toast(`Now a task in ${AREA_L[cat]}. Add a deadline when you can.`, "Undo", () => update(id, prev));
+}
+function openSpark(skipId) {
+  const pool = ideasOnly().filter(ideaMatch).filter(t => t.id !== skipId);
+  const src = pool.length ? pool : ideasOnly().filter(t => t.id !== skipId);
+  if (!src.length) { toast(ideasOnly().length ? "That's your only idea. Add another!" : "No ideas yet. Jot one down above."); return; }
+  const starred = src.filter(t => t.pri), pickFrom = starred.length && Math.random() < .5 ? starred : src;
+  const t = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+  const el = $("#focus");
+  el.innerHTML = `<div class="fcard" role="dialog" aria-modal="true" aria-labelledby="spTitle">
+    <button class="icon-btn x" data-f="close" aria-label="Close">${IC.x}</button>
+    <span class="eyebrow">From your ideas${t.area ? " · " + AREA_L[t.area] : ""} · saved ${ageDays(t)}d ago</span>
+    <svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><circle cx="32" cy="26" r="16" fill="var(--hi)"/><rect x="25" y="44" width="14" height="5" rx="2" fill="var(--line)"/><rect x="27" y="51" width="10" height="4" rx="2" fill="var(--line)"/></svg>
+    <h2 id="spTitle">${esc(t.title)}</h2>
+    ${t.notes ? `<p class="why">${esc(t.notes.slice(0, 300))}</p>` : `<p class="why">Still excited about this one? Make it real, or keep it for later.</p>`}
+    <div class="f-act"><button class="btn primary" data-f="promote">Make it a task</button><button class="btn" data-f="another">Show another</button><button class="btn ghost" data-f="edit">Edit</button></div>
+  </div>`;
+  el.hidden = false;
+  el.onclick = e => {
+    if (e.target === el) return closeFocus();
+    const f = e.target.closest("[data-f]"); if (!f) return;
+    if (f.dataset.f === "close") closeFocus();
+    if (f.dataset.f === "another") openSpark(t.id);
+    if (f.dataset.f === "promote") { closeFocus(); promote(t.id, null); bigCelebrate(); }
+    if (f.dataset.f === "edit") { closeFocus(); openSheet(t.id); }
+  };
+}
+
 function banner(msg) { const b = $("#banner"); if (msg) { b.textContent = msg; b.hidden = false; } else b.hidden = true; }
 
 /* ---------- actions ---------- */
@@ -857,6 +997,13 @@ function setView(v) { S.view = v; LS.set("view", v); if (v !== "cal") S.selDay =
 $("#qf").addEventListener("submit", e => {
   e.preventDefault();
   const q = $("#q"), raw = q.value.trim(); if (!raw) return;
+  if (isIdeaInput(raw)) {
+    const p = parseQuick(raw, true);
+    addTask({ id: uid(), title: p.title.slice(0, 500), cat: "idea", area: p.cat, state: "todo", due: null, pri: p.pri, notes: "", created: Date.now(), doneAt: null });
+    q.value = ""; renderParse();
+    if (S.tab !== "ideas") toast("Saved to Ideas", "Show", () => setTab("ideas"));
+    return;
+  }
   const p = parseQuick(raw);
   const cat = p.cat || (S.tab === "all" ? "work" : S.tab);
   addTask({ id: uid(), title: p.title.slice(0, 500), cat, state: p.state || "todo", due: p.due || S.selDay || null, pri: p.pri, notes: "", created: Date.now(), doneAt: null });
@@ -884,6 +1031,10 @@ document.addEventListener("click", e => {
     case "day": S.selDay = S.selDay === a.dataset.day ? null : a.dataset.day; render(); if (S.selDay && matchMedia("(min-width:901px)").matches) $("#q").focus(); break;
     case "focus": closeNudge(); openFocus(); break;
     case "settings": openSettings(); break;
+    case "itag": cycleTag(id); break;
+    case "promote": promote(id, a); break;
+    case "ifilter": S.ideaF = a.dataset.v; LS.set("ideaF", S.ideaF); render(); break;
+    case "spark": openSpark(); break;
     case "signin": if (auth) signIn(); break;
     case "localonly": LS.set("localOnly", true); useLocal(); break;
   }
@@ -913,10 +1064,11 @@ function openSheet(id) {
   S.editId = id; delArm = 0;
   const el = $("#sheet");
   el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shLbl">
-    <div class="sh-head"><span class="eyebrow" id="shLbl">Edit item</span><button class="icon-btn" id="shClose" aria-label="Close">${IC.x}</button></div>
+    <div class="sh-head"><span class="eyebrow" id="shLbl">${t.cat === "idea" ? "Edit idea" : "Edit item"}</span><button class="icon-btn" id="shClose" aria-label="Close">${IC.x}</button></div>
     <textarea id="shTitle" rows="2" aria-label="Title" maxlength="500"></textarea>
-    <span class="fl">State</span><div class="seg" id="shState"></div>
-    <span class="fl">Deadline</span><div class="seg" id="shDue"></div>
+    <div class="shcol" id="shTaskBits"><span class="fl">State</span><div class="seg" id="shState"></div>
+    <span class="fl">Deadline</span><div class="seg" id="shDue"></div></div>
+    <div class="shcol" id="shIdeaBits"><span class="fl">Idea for</span><div class="seg" id="shTag"></div></div>
     <span class="fl">List</span><div class="seg" id="shCat"></div>
     <label class="fl" for="shNotes">Notes</label><textarea id="shNotes" rows="4" placeholder="Links, next step, who to ask…" maxlength="5000"></textarea>
     <div class="sh-foot"><span class="meta" id="shMeta"></span><button class="btn danger" id="shDel">Delete</button><button class="btn primary" id="shDone">Save</button></div>
@@ -940,13 +1092,25 @@ function drawSheetControls() {
   $("#shState").innerHTML = [["todo","To do"],["doing","Doing"],["waiting","Waiting on others"],["done","Done"]].map(([k, l]) => `<button data-sv="${k}" aria-pressed="${t.state === k}">${l}</button>`).join("");
   const quick = [["Today", ymd(T)],["Tomorrow", ymd(addDays(T, 1))],["Friday", ymd(nextDow(T, 5, true))],["Next Mon", ymd(nextDow(T, 1, false))],["In 2 weeks", ymd(addDays(T, 14))],["No date", ""]];
   $("#shDue").innerHTML = quick.map(([l, v]) => `<button data-dv="${v}" aria-pressed="${(t.due || "") === v}">${l}</button>`).join("") + `<input type="date" id="shDate" aria-label="Pick a date" value="${t.due || ""}">`;
-  $("#shCat").innerHTML = [["work","Work"],["personal","Personal"]].map(([k, l]) => `<button data-cv="${k}" aria-pressed="${t.cat === k}">${l}</button>`).join("");
+  $("#shCat").innerHTML = [["work","Work task"],["personal","Personal task"],["idea","Idea"]].map(([k, l]) => `<button data-cv="${k}" aria-pressed="${t.cat === k}">${l}</button>`).join("");
+  const isIdea = t.cat === "idea";
+  $("#shTaskBits").hidden = isIdea; $("#shIdeaBits").hidden = !isIdea;
+  $("#shLbl").textContent = isIdea ? "Edit idea" : "Edit item";
+  $("#shTag").innerHTML = [["work","Work"],["personal","Personal"],["","No tag"]].map(([k, l]) => `<button data-tv="${k}" aria-pressed="${(t.area || "") === k}">${l}</button>`).join("");
+  $("#shTag").onclick = e => { const b = e.target.closest("[data-tv]"); if (!b) return; update(S.editId, { area: b.dataset.tv || null }); drawSheetControls(); };
   const a = ageDays(t);
   $("#shMeta").textContent = "Added " + (a === 0 ? "today" : a === 1 ? "yesterday" : a + " days ago") + (t.due ? " · due " + fmtShort(parseYmd(t.due)) : "");
   $("#shState").onclick = e => { const b = e.target.closest("[data-sv]"); if (!b) return; const v = b.dataset.sv; update(S.editId, { state: v, doneAt: v === "done" ? (t.doneAt || Date.now()) : null }); if (v === "done") burst(b.getBoundingClientRect().left + 30, b.getBoundingClientRect().top, 36); drawSheetControls(); };
   $("#shDue").onclick = e => { const b = e.target.closest("[data-dv]"); if (!b) return; update(S.editId, { due: b.dataset.dv || null }); drawSheetControls(); };
   $("#shDate").onchange = e => { const v = e.target.value; update(S.editId, { due: /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null }); drawSheetControls(); };
-  $("#shCat").onclick = e => { const b = e.target.closest("[data-cv]"); if (!b) return; update(S.editId, { cat: b.dataset.cv }); drawSheetControls(); };
+  $("#shCat").onclick = e => {
+    const b = e.target.closest("[data-cv]"); if (!b) return;
+    const v = b.dataset.cv, cur = S.tasks.get(S.editId); if (!cur || cur.cat === v) return;
+    const patch = { cat: v };
+    if (v === "idea") { patch.area = cur.cat; patch.state = "todo"; patch.doneAt = null; patch.due = null; }
+    else if (cur.cat === "idea") { patch.state = "todo"; patch.doneAt = null; patch.fromIdea = true; }
+    update(S.editId, patch); drawSheetControls();
+  };
 }
 function queueTextSave() { clearTimeout(shTimer); shTimer = setTimeout(flushText, 700); }
 function flushText() {
@@ -1007,7 +1171,7 @@ function closeFocus() { stopTimer(); $("#focus").hidden = true; S.focusId = null
 /* ---------- nudges / reminders ---------- */
 let lastNudge = Date.now(), hiddenAt = null;
 function nudgeSummary() {
-  const open = openOf([...S.tasks.values()]), st = stats([...S.tasks.values()]);
+  const open = openOf(tasksOnly()), st = stats(tasksOnly());
   let line = `${st.open} ${st.open === 1 ? "thing is" : "things are"} waiting on you.`;
   if (st.over) line += ` ${st.over} overdue.`; else if (st.today) line += ` ${st.today} due today.`;
   return { open: open.sort(cmpKey), st, line };
@@ -1037,7 +1201,7 @@ function nudge(kind) {
 }
 function closeNudge() { $("#nudge").hidden = true; }
 function onFirstData() {
-  if (settings.brief && LS.get("lastBrief", "") !== ymd(today()) && openOf([...S.tasks.values()]).length) {
+  if (settings.brief && LS.get("lastBrief", "") !== ymd(today()) && openOf(tasksOnly()).length) {
     LS.set("lastBrief", ymd(today())); setTimeout(() => nudge("brief"), 1200);
   }
 }
@@ -1099,7 +1263,7 @@ function openSettings() {
     <div class="set-row"><strong>Windows pop-ups</strong>${win}</div>
     <div class="set-row"><button class="btn" data-s="preview">Show a check-in now</button></div>
     <div class="set-row"><strong>Quick-add shortcuts</strong>
-      <dl class="cheat"><dt>tmr · fri · next mon</dt><dd>deadline (at the end)</dd><dt>5 dec · in 3d · in 2w</dt><dd>deadline (at the end)</dd><dt>eow · eom</dt><dd>end of week / month</dd><dt>!</dt><dd>priority</dd><dt>#p · #w</dt><dd>Personal / Work</dd><dt>@doing · @waiting</dt><dd>state</dd><dt>/ or n</dt><dd>jump to the add box</dd></dl></div>
+      <dl class="cheat"><dt>tmr · fri · next mon</dt><dd>deadline (at the end)</dd><dt>5 dec · in 3d · in 2w</dt><dd>deadline (at the end)</dd><dt>eow · eom</dt><dd>end of week / month</dd><dt>!</dt><dd>priority</dd><dt>#p · #w</dt><dd>Personal / Work</dd><dt>#idea</dt><dd>save to Ideas from any tab</dd><dt>@doing · @waiting</dt><dd>state</dd><dt>/ or n</dt><dd>jump to the add box</dd></dl></div>
   </div>`;
   el.hidden = false;
   el.onclick = async e => {
@@ -1108,7 +1272,7 @@ function openSettings() {
     const br = e.target.closest("[data-brief]"); if (br) { settings.brief = br.dataset.brief === "1"; LS.set("brief", settings.brief); openSettings(); return; }
     const s = e.target.closest("[data-s]"); if (!s) return;
     if (s.dataset.s === "close") el.hidden = true;
-    if (s.dataset.s === "preview") { el.hidden = true; if (openOf([...S.tasks.values()]).length) nudge("test"); else toast("Nothing pending, so there's nothing to remind you about."); }
+    if (s.dataset.s === "preview") { el.hidden = true; if (openOf(tasksOnly()).length) nudge("test"); else toast("Nothing pending, so there's nothing to remind you about."); }
     if (s.dataset.s === "winon") enableWindows();
     if (s.dataset.s === "winoff") { settings.winOn = false; LS.set("winOn", false); openSettings(); }
     if (s.dataset.s === "test") notifyDesktop(nudgeSummary().line);
