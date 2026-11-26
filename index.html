@@ -37,7 +37,7 @@ window.MYDIARY_FIREBASE = {
   --hi:#FFD84D; --hi-ink:#2B2400;
   --over:#C8302A; --over-soft:#FCE5E3; --today:#A86400; --today-soft:#FFF0D2;
   --ok:#13865A; --ok-soft:#DCF4E9; --doing:#0B7F86; --doing-soft:#DBF3F4; --wait:#7C6638; --wait-soft:#F2ECDD;
-  --work:#2340D6; --work-soft:#E2E7FF; --personal:#B83A73; --personal-soft:#F9E2EC;
+  --work:#2340D6; --work-soft:#E2E7FF; --personal:#C2410C; --personal-soft:#FFE6D6;
   --scrim:rgba(21,25,51,.42);
   --shadow:0 1px 2px rgba(21,25,51,.06),0 12px 32px -16px rgba(21,25,51,.28);
   --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
@@ -51,7 +51,7 @@ window.MYDIARY_FIREBASE = {
   --hi:#F5CE3E; --hi-ink:#231D00;
   --over:#FF7A70; --over-soft:#3A1E24; --today:#F2B24A; --today-soft:#36291A;
   --ok:#4CD39A; --ok-soft:#173326; --doing:#4CCFD6; --doing-soft:#14313A; --wait:#D3BB86; --wait-soft:#2F2A20;
-  --work:#8196FF; --work-soft:#232B52; --personal:#F07AB0; --personal-soft:#3A1E30;
+  --work:#8196FF; --work-soft:#232B52; --personal:#FF8A4C; --personal-soft:#3A2418;
   --scrim:rgba(4,6,14,.62); --shadow:0 1px 2px rgba(0,0,0,.3),0 16px 40px -18px rgba(0,0,0,.7); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0E1120; --dot:#1E2338; --surface:#161A2E; --surface-2:#1C2137; --ink:#E8EAF6; --muted:#979DC0; --line:#2A3050;
@@ -59,7 +59,7 @@ window.MYDIARY_FIREBASE = {
   --hi:#F5CE3E; --hi-ink:#231D00;
   --over:#FF7A70; --over-soft:#3A1E24; --today:#F2B24A; --today-soft:#36291A;
   --ok:#4CD39A; --ok-soft:#173326; --doing:#4CCFD6; --doing-soft:#14313A; --wait:#D3BB86; --wait-soft:#2F2A20;
-  --work:#8196FF; --work-soft:#232B52; --personal:#F07AB0; --personal-soft:#3A1E30;
+  --work:#8196FF; --work-soft:#232B52; --personal:#FF8A4C; --personal-soft:#3A2418;
   --scrim:rgba(4,6,14,.62); --shadow:0 1px 2px rgba(0,0,0,.3),0 16px 40px -18px rgba(0,0,0,.7); color-scheme:dark}
 
 *{box-sizing:border-box}
@@ -714,7 +714,6 @@ const IC = {
 
 /* ---------- rendering ---------- */
 const STAR = "M0-7L1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8z";
-const HEART = "M-6-2c0-5 6-5 6-1 0-4 6-4 6 1 0 4-6 8-6 8s-6-4-6-8z";
 const SCENES = {
   work: `<svg viewBox="0 0 480 180" preserveAspectRatio="xMaxYMax meet">
     <rect x="236" y="10" width="170" height="112" rx="8" fill="var(--glass)" opacity=".75"/>
@@ -765,8 +764,8 @@ const SCENES = {
     <rect x="298" y="121" width="15" height="13" rx="3" fill="var(--surface)"/>
     <path class="steam" d="M303 116c-3-4 3-6 0-11" stroke="var(--muted)" stroke-width="2" fill="none" stroke-linecap="round" opacity="0"/>
     <path class="steam b" d="M309 116c-3-4 3-6 0-11" stroke="var(--muted)" stroke-width="2" fill="none" stroke-linecap="round" opacity="0"/>
-    <g transform="translate(240 70)"><path class="float" d="${HEART}" fill="var(--personal)"/></g>
-    <g transform="translate(206 52) scale(.8)"><path class="float" style="animation-delay:2.5s" d="${HEART}" fill="var(--personal)" opacity=".7"/></g>
+    <rect x="176" y="34" width="44" height="34" rx="3" fill="var(--glass)" stroke="var(--wood-d)" stroke-width="4"/>
+    <path d="M180 64l12-16 9 10 6-6 9 12z" fill="var(--personal)" opacity=".7"/>
   </svg>`,
   ideas: `<svg viewBox="0 0 480 180" preserveAspectRatio="xMaxYMax meet">
     <circle class="glow" cx="372" cy="74" r="66" fill="var(--hi)" opacity=".35"/>
